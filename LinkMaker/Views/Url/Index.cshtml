@@ -1,5 +1,6 @@
 ﻿@* @model IEnumerable<LinkMaker.Models.Link> *@
-@model IEnumerable<LinkMaker.Data.Entities.Url>
+@* @model IEnumerable<LinkMaker.Data.Entities.Url> *@
+@model IEnumerable<LinkMaker.Common.DTOS.UrlDTO>
 
 @{
     ViewData["Title"] = "List";
@@ -24,20 +25,31 @@
     </thead>
     <tbody>
 @* the foreach loop can not work with null so in the LinkController.cs in the Index method should pass model View(model) *@
+@if (Model != null && Model.Any())
+{
 @foreach (var item in Model) {
         <tr>
             <td>
                     @Html.DisplayFor(modelItem => item.YourLink)
             </td>
             <td>
-                    @Html.DisplayFor(modelItem => item.NewLink)
+                    @* @Html.DisplayFor(modelItem => item.NewLink) *@
+                     <a href="@item.YourLink" target="_blank">@item.NewLink</a>
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                <a asp-action="Details" asp-route-id="@item.Id">View</a> |
                 <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
             </td>
         </tr>
 }
+        }
+        else
+        {
+            <tr>
+                @* <td colspan="3" class="text-center">No data found.</td> *@
+                <td colspan="3" class="text-center">You have not created any links yet.</td>
+            </tr>
+        }
     </tbody>
 </table>

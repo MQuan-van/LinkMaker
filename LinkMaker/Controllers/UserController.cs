@@ -1,28 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using LinkMaker.Common.DTOs;
+using LinkMaker.Data;
+using LinkMaker.Data.Entities;
+using LinkMaker.Data.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using LinkMaker.Data;
-using LinkMaker.Data.Entities;
 
 namespace LinkMaker.Controllers
 {
     public class UserController : Controller
     {
+        private readonly IUserService _userService;
         private readonly LinkMakerDbContext _context;
 
-        public UserController(LinkMakerDbContext context)
-        {
+        public UserController(LinkMakerDbContext context, IUserService userService)
+        {   
+            _userService = userService;
             _context = context;
         }
 
         // GET: UserController1
         public async Task<IActionResult> Index()
         {
-            var linkMakerDbContext = _context.Users.Include(u => u.Url);
+            var linkMakerDbContext = _context.Users.Include(u => u.Urls);
             return View(await linkMakerDbContext.ToListAsync());
         }
 
@@ -35,7 +35,7 @@ namespace LinkMaker.Controllers
             }
 
             var user = await _context.Users
-                .Include(u => u.Url)
+                .Include(u => u.Urls)
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (user == null)
             {
@@ -55,22 +55,52 @@ namespace LinkMaker.Controllers
         // POST: UserController1/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Create([Bind("Id,FullName,DateOfBirth,Avatar,Phone,Email,Address,UrlId")] User user)
+        //{
+        //    if (ModelState.IsValid)
+        //    {
+        //        user.Id = Guid.NewGuid();
+        //        _context.Add(user);
+        //        await _context.SaveChangesAsync();
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", user.UrlId);
+        //    return View(user);
+        //}
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,FullName,DateOfBirth,Avatar,Phone,Email,Address,UrlId")] User user)
+        public async Task<IActionResult> Create(UserDTO userDto) // Use the DTO here
         {
+
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values.SelectMany(v => v.Errors);
+                foreach (var error in errors)
+                {
+                    System.Diagnostics.Debug.WriteLine($"VALIDATION ERROR: {error.ErrorMessage}");
+                }
+            }
+            // Check if the model is valid
             if (ModelState.IsValid)
             {
-                user.Id = Guid.NewGuid();
-                _context.Add(user);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+
+
+                var success = await _userService.Create(userDto);   
+                if (success)
+                {
+                    return RedirectToAction(nameof(Index));
+                }
             }
-            ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", user.UrlId);
-            return View(user);
+
+            // If we got here, something failed.
+            ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", userDto.UrlId);
+            return View(userDto);
         }
 
-        // GET: UserController1/Edit/5
+        //GET: UserController1/Edit/5
         public async Task<IActionResult> Edit(Guid? id)
         {
             if (id == null)
@@ -83,7 +113,7 @@ namespace LinkMaker.Controllers
             {
                 return NotFound();
             }
-            ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", user.UrlId);
+            //ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", user.UrlId);
             return View(user);
         }
 
@@ -92,7 +122,7 @@ namespace LinkMaker.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("Id,FullName,DateOfBirth,Avatar,Phone,Email,Address,UrlId")] User user)
+        public async Task<IActionResult> Edit(Guid id, [Bind("Id,FullName,DateOfBirth,Avatar,Phone,Email,Address")] User user)
         {
             if (id != user.Id)
             {
@@ -119,7 +149,7 @@ namespace LinkMaker.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["UrlId"] = new SelectList(_context.Urls, "Id", "NewLink", user.UrlId);
+            
             return View(user);
         }
 
@@ -132,7 +162,7 @@ namespace LinkMaker.Controllers
             }
 
             var user = await _context.Users
-                .Include(u => u.Url)
+                .Include(u => u.Urls)
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (user == null)
             {
